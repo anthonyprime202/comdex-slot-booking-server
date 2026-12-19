@@ -19,6 +19,8 @@ export const BusinessLookupQuery = t.Object({
 
 const Weekday = t.UnionEnum(weekdayEnum.enumValues);
 const SlotTime = t.UnionEnum(slotTimeEnum.enumValues);
+const DailySlotTime = t.UnionEnum(slotTimeEnum.enumValues);
+delete DailySlotTime.default;
 
 export const WeeklyPromotion = t.Object({
   productCode: t.Literal("weekly_promo"),
@@ -31,6 +33,7 @@ export const WeeklyPromotion = t.Object({
 export const MonthlyPromotion = t.Object({
   productCode: t.Literal("daily_promo"),
   month: Month,
+  time: DailySlotTime,
 });
 
 export const PromotionSchema = t.Union([WeeklyPromotion, MonthlyPromotion]);
@@ -51,6 +54,7 @@ export const QuoteBody = t.Object(QuoteProperties);
 export const EstimateBody = t.Omit(QuoteBody, ["gstin"]);
 
 export type QuoteInput = Static<typeof QuoteBody>;
+export type EstimateInput = Static<typeof EstimateBody>;
 
 export const CancellationToken = t.String({ pattern: "^[a-f0-9]{64}$" });
 export const CancelOrderBody = t.Object({

@@ -6,6 +6,7 @@ import { releaseOrderItems, expirePendingOrders } from "./reservations";
 import { createRazorpayOrder } from "../payments/razorpay";
 import { paymentCheckoutResponse } from "../payments/service";
 import { checkoutQuote } from "../checkout/handlers";
+import { slotKey } from "../booking/slots";
 import {
   RESERVATION_MINUTES,
   CURRENCY,
@@ -189,6 +190,8 @@ export async function createOrder(input: CreateOrderInput) {
     );
 
     if (bookings.length) {
+      // Acquire conflicting slot keys in the same order across checkouts.
+      bookings.sort((a, b) => slotKey(a).localeCompare(slotKey(b)));
       const reserved = await tx
         .insert(slotBookingTable)
         .values(bookings)

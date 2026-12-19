@@ -1,4 +1,10 @@
 import { slotTimeEnum, weekdayEnum } from "../db/schema";
+export type {
+  CreateOrderInput,
+  EstimateInput,
+  Promotion,
+  QuoteInput,
+} from "../http/schemas";
 
 export const PRODUCT_CODES = {
   WEEKLY: "weekly_promo",
@@ -35,36 +41,6 @@ export type Slot = {
   month: string;
   day: Weekday;
   time: SlotTime;
-};
-
-export type Promotion =
-  | {
-      productCode: "weekly_promo";
-      month: string;
-      day: Weekday;
-      time: SlotTime;
-      includeFifthReel: boolean;
-    }
-  | {
-      productCode: "daily_promo";
-      month: string;
-    };
-
-export type QuoteInput = {
-  gstin: string;
-  promotions: Promotion[];
-  includeGroupMembership: boolean;
-};
-
-export type EstimateInput = Omit<QuoteInput, "gstin">;
-
-export type CreateOrderInput = QuoteInput & {
-  cancellationToken?: string;
-  checkoutId: string;
-  expectedTotalAmount: number;
-  firmName: string;
-  whatsapp: string;
-  email: string;
 };
 
 export type QuoteItem = {

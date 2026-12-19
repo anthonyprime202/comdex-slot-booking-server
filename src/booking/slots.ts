@@ -3,8 +3,9 @@ import {
   PRODUCT_CODES,
   Weekday,
   Slot,
+  SlotTime,
   Promotion,
-  QuoteInput,
+  EstimateInput,
 } from "../shared/types";
 import { db, QueryDatabase } from "../db/client";
 import {
@@ -48,12 +49,28 @@ export function getFifthWeekdays(month: string): Weekday[] {
 
 export function generateMonthlySlots(month: string): Slot[] {
   return weekdayEnum.enumValues.flatMap((day) =>
-    slotTimeEnum.enumValues.map((time) => ({
-      month,
-      day,
-      time,
-    })),
+    slotTimeEnum.enumValues.map((time) => ({ month, day, time })),
   );
+}
+
+export function getDailySlots(month: string, time: SlotTime): Slot[] {
+  return weekdayEnum.enumValues.map((day) => ({ month, day, time }));
+}
+
+export function getMonthlyAvailability(
+  month: string,
+  occupied: ReadonlySet<string>,
+) {
+  const availableTimes = slotTimeEnum.enumValues.filter((time) =>
+    getDailySlots(month, time).every((slot) => !occupied.has(slotKey(slot))),
+  );
+  const status =
+    availableTimes.length === slotTimeEnum.enumValues.length
+      ? "available"
+      : availableTimes.length > 0
+        ? "partial"
+        : "booked";
+  return { month, status, availableTimes };
 }
 
 export function slotKey(slot: Slot) {
@@ -62,7 +79,7 @@ export function slotKey(slot: Slot) {
 
 export function getPromotionSlots(promotion: Promotion): Slot[] {
   if (promotion.productCode === PRODUCT_CODES.MONTHLY) {
-    return generateMonthlySlots(promotion.month);
+    return getDailySlots(promotion.month, promotion.time);
   }
 
   return [
@@ -74,7 +91,7 @@ export function getPromotionSlots(promotion: Promotion): Slot[] {
   ];
 }
 
-export function validateSelection(input: Omit<QuoteInput, "gstin">) {
+export function validateSelection(input: EstimateInput) {
   if (input.promotions.length === 0 && !input.includeGroupMembership) {
     throw new ApiError(400, "EMPTY_CART", "No products selected.");
   }
@@ -84,7 +101,7 @@ export function validateSelection(input: Omit<QuoteInput, "gstin">) {
 
   const selectedSlots = new Set<string>();
 
-  for (const promotion of input.promotions) {
+  return input.promotions.map((promotion) => {
     const weekly = promotion.productCode === PRODUCT_CODES.WEEKLY;
 
     const allowedMonths = weekly ? weeklyMonths : monthlyMonths;
@@ -110,7 +127,8 @@ export function validateSelection(input: Omit<QuoteInput, "gstin">) {
       }
     }
 
-    for (const slot of getPromotionSlots(promotion)) {
+    const slots = getPromotionSlots(promotion);
+    for (const slot of slots) {
       const key = slotKey(slot);
 
       if (selectedSlots.has(key)) {
@@ -123,7 +141,8 @@ export function validateSelection(input: Omit<QuoteInput, "gstin">) {
 
       selectedSlots.add(key);
     }
-  }
+    return slots;
+  });
 }
 
 export async function assertSlotsAvailable(

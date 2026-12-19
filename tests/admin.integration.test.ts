@@ -9,6 +9,7 @@ suite("admin PostgreSQL integration (dedicated empty database only)", () => {
   let client: SQL, app: Elysia<any, any, any, any, any, any, any>;
   let cookie = "",
     productId = "",
+    dailyId = "",
     groupId = "",
     businessId = "",
     orderId = "",
@@ -60,13 +61,14 @@ suite("admin PostgreSQL integration (dedicated empty database only)", () => {
     const { adminRoutes } = await import("../src/admin/routes");
     app = new Elysia({ prefix: "/api" }).use(adminRoutes);
     productId = id();
+    dailyId = id();
     groupId = id();
     businessId = id();
     orderId = id();
     itemId = id();
     otherItemId = id();
     paymentId = id();
-    await client`INSERT INTO product(id,code,price) VALUES (${productId},'weekly_promo',500000),(${groupId},'group_membership',100000),(${id()},'daily_promo',2000000)`;
+    await client`INSERT INTO product(id,code,price) VALUES (${productId},'weekly_promo',500000),(${groupId},'group_membership',100000),(${dailyId},'daily_promo',2000000)`;
     await client`INSERT INTO business(id,gstin,firm_name,whatsapp,email) VALUES (${businessId},'22AAAAA0000A1ZC','Test business','9999999999','test@example.com')`;
     await client`INSERT INTO "order"(id,business_id,subtotal_amount,discount_amount,total_amount,status,razorpay_order_id) VALUES (${orderId},${businessId},1000000,0,1000000,'paid','order_test')`;
     await client`INSERT INTO order_item(id,order_id,product_id,unit_price,include_fifth_reel,booking_snapshot) VALUES (${itemId},${orderId},${productId},500000,false,'[{"month":"2027-03-01","day":"monday","time":"morning"}]'),(${otherItemId},${orderId},${productId},500000,true,'[{"month":"2027-03-01","day":"tuesday","time":"morning"}]')`;
@@ -458,11 +460,13 @@ suite("admin PostgreSQL integration (dedicated empty database only)", () => {
     }
   });
   test("expired capture cannot confirm released inventory and authorization is not revenue", async () => {
+    const { getPromotionSlots } = await import("../src/booking/slots");
     const expiredId = id(),
       expiredItem = id();
     await client`INSERT INTO "order"(id,business_id,subtotal_amount,discount_amount,total_amount,status,razorpay_order_id,expires_at) VALUES (${expiredId},${businessId},100,0,100,'pending','order_expired',now()-interval '1 minute')`;
-    await client`INSERT INTO order_item(id,order_id,product_id,unit_price) VALUES (${expiredItem},${expiredId},${productId},100)`;
-    await client`INSERT INTO slot_booking(order_item_id,month,day,time) VALUES (${expiredItem},'2027-04-01','monday','morning')`;
+    await client`INSERT INTO order_item(id,order_id,product_id,unit_price) VALUES (${expiredItem},${expiredId},${dailyId},100)`;
+    for (const slot of getPromotionSlots({ productCode: "daily_promo", month: "2027-04-01", time: "morning" }))
+      await client`INSERT INTO slot_booking(order_item_id,month,day,time) VALUES (${expiredItem},${slot.month},${slot.day},${slot.time})`;
     const { reconcilePayment } = await import("../src/payments/service");
     const late = {
       id: "pay_expired",
@@ -503,18 +507,14 @@ suite("admin PostgreSQL integration (dedicated empty database only)", () => {
       firmName: "Test",
       whatsapp: "9999999999",
       email: "test@example.com",
-      expectedTotalAmount: 600000,
+      expectedTotalAmount: 4000000,
       cancellationToken: "ab".repeat(32),
       includeGroupMembership: false,
-      promotions: [
-        {
-          productCode: "weekly_promo" as const,
-          month: getMonths(1, 1)[0],
-          day: "friday" as const,
-          time: "evening" as const,
-          includeFifthReel: false,
-        },
-      ],
+      promotions: (["afternoon", "evening"] as const).map((time) => ({
+        productCode: "daily_promo" as const,
+        month: getMonths(2, 6)[5],
+        time,
+      })),
     };
     const originalFetch = globalThis.fetch;
     globalThis.fetch = (async (_input: any, init: any) => {
@@ -531,9 +531,12 @@ suite("admin PostgreSQL integration (dedicated empty database only)", () => {
     try {
       const results = await Promise.allSettled([
         createOrder({ ...input, checkoutId: id() }),
-        createOrder({ ...input, gstin: second, checkoutId: id() }),
+        createOrder({ ...input, gstin: second, checkoutId: id(), promotions: [...input.promotions].reverse() }),
       ]);
       expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect(results.find((r) => r.status === "rejected")).toMatchObject({
+        reason: { code: "SLOT_UNAVAILABLE" },
+      });
       const { cancellationHash } = await import("../src/orders/capability");
       expect(
         (await client`SELECT token_hash FROM order_cancellation_capability`)[0]
@@ -542,14 +545,18 @@ suite("admin PostgreSQL integration (dedicated empty database only)", () => {
       expect(JSON.stringify(results)).not.toContain("ab".repeat(32));
       expect(
         (
-          await client`SELECT count(*)::int AS count FROM slot_booking WHERE day='friday' AND time='evening'`
+          await client`SELECT count(*)::int AS count FROM slot_booking WHERE month=${input.promotions[0].month} AND time IN ('afternoon','evening')`
         )[0].count,
-      ).toBe(1);
+      ).toBe(14);
+      const winner = results.find((r) => r.status === "fulfilled")!;
+      const { adminCancelOrder } = await import("../src/orders/handlers");
+      await adminCancelOrder(winner.value.orderId, "Release concurrent test reservation");
     } finally {
       globalThis.fetch = originalFetch;
     }
   });
   test("customer cancellation capability, gateway safety, retries and late capture", async () => {
+    const { getPromotionSlots } = await import("../src/booking/slots");
     const { cancelCustomerOrder } = await import("../src/orders/cancellation");
     const { cancellationHash } = await import("../src/orders/capability");
     const { reconcilePayment } = await import("../src/payments/service");
@@ -605,8 +612,9 @@ suite("admin PostgreSQL integration (dedicated empty database only)", () => {
       active = id();
       const item = id();
       await client`INSERT INTO "order"(id,business_id,subtotal_amount,discount_amount,total_amount,status,razorpay_order_id) VALUES (${active},${businessId},100,0,100,'pending',${"order_" + active})`;
-      await client`INSERT INTO order_item(id,order_id,product_id,unit_price) VALUES (${item},${active},${productId},100)`;
-      await client`INSERT INTO slot_booking(order_item_id,month,day,time) VALUES (${item},'2028-01-01','monday','morning')`;
+      await client`INSERT INTO order_item(id,order_id,product_id,unit_price) VALUES (${item},${active},${dailyId},100)`;
+      for (const slot of getPromotionSlots({ productCode: "daily_promo", month: "2028-01-01", time: "morning" }))
+        await client`INSERT INTO slot_booking(order_item_id,month,day,time) VALUES (${item},${slot.month},${slot.day},${slot.time})`;
       if (bound)
         await client`INSERT INTO order_cancellation_capability(order_id,token_hash) VALUES (${active},${cancellationHash(token)})`;
       return item;
@@ -679,7 +687,7 @@ suite("admin PostgreSQL integration (dedicated empty database only)", () => {
           (
             await client`SELECT count(*)::int n FROM slot_booking WHERE order_item_id=${item}`
           )[0].n,
-        ).toBe(1);
+        ).toBe(7);
         await clearSlot(item);
       }
       mode = "failed";
@@ -696,10 +704,135 @@ suite("admin PostgreSQL integration (dedicated empty database only)", () => {
       expect(
         (await createOrder({ ...retry, checkoutId: active })).orderId,
       ).toBe(active);
-      await clearSlot(item);
+      const { adminCancelOrder } = await import("../src/orders/handlers");
+      await adminCancelOrder(active, "Release legacy customer cancellation fixture");
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+  test("daily availability, checkout snapshots, and admin calendar use the selected time", async () => {
+    const { getMonths, generateMonthlySlots } = await import("../src/booking/slots");
+    const { checkoutEstimate, checkoutQuote } = await import("../src/checkout/handlers");
+    const { adminCancelOrder } = await import("../src/orders/handlers");
+    const { app: publicApp } = await import("../src/app");
+    const month = getMonths(2, 3).find((value) =>
+      !["2027-03-01", "2027-04-01", "2028-01-01"].includes(value),
+    )!;
+    const times = ["morning", "afternoon", "evening"] as const;
+    const selection = {
+      promotions: times.map((time) => ({ productCode: "daily_promo" as const, month, time })),
+      includeGroupMembership: false,
+    };
+    const gstin = "22CCCCC0000C1ZU";
+    const weeklyOrder = id(), weeklyItem = id();
+    await client`INSERT INTO "order"(id,business_id,subtotal_amount,discount_amount,total_amount,status) VALUES (${weeklyOrder},${businessId},600000,0,600000,'paid')`;
+    await client`INSERT INTO order_item(id,order_id,product_id,unit_price) VALUES (${weeklyItem},${weeklyOrder},${productId},600000)`;
+    const availability = async () => {
+      const response = await publicApp.handle(new Request(
+        "http://localhost/api/checkout/availability",
+      ));
+      expect(response.status).toBe(200);
+      const { monthly, weekly } = await response.json() as {
+        monthly: { month: string; status: string; availableTimes: string[] }[];
+        weekly: { month: string; availableCount: number }[];
+      };
+      return {
+        daily: monthly.find((record) => record.month === month),
+        weekly: weekly.find((record) => record.month === month),
+      };
+    };
+    await client`INSERT INTO slot_booking(order_item_id,month,day,time) VALUES (${weeklyItem},${month},'monday','morning')`;
+    expect((await availability()).daily).toMatchObject({
+      status: "partial", availableTimes: ["afternoon", "evening"],
+    });
+    await expect(checkoutQuote({ ...selection, gstin })).rejects.toMatchObject({ code: "SLOT_UNAVAILABLE" });
+    for (const time of ["afternoon", "evening"])
+      await client`INSERT INTO slot_booking(order_item_id,month,day,time) VALUES (${weeklyItem},${month},'tuesday',${time})`;
+    const blocked = await availability();
+    expect(blocked.daily).toMatchObject({ status: "booked", availableTimes: [] });
+    expect(blocked.weekly?.availableCount).toBe(18);
+    await adminCancelOrder(weeklyOrder, "Release weekly test fixture");
+
+    const estimate = await checkoutEstimate(selection);
+    const quote = await checkoutQuote({ ...selection, gstin });
+    expect(estimate.items).toEqual(quote.items);
+    expect(quote.items.map((item) => item.slots.length)).toEqual([7, 7, 7]);
+    expect(quote.items.every((item) => item.surchargeAmount === 0 && item.includeFifthReel === undefined)).toBe(true);
+
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (_input: unknown, init: RequestInit) => {
+      const { amount, receipt } = JSON.parse(init.body as string);
+      return Response.json({ id: "order_" + receipt, amount, currency: "INR", status: "created" });
+    }) as typeof fetch;
+    const checkoutId = id();
+    try {
+      const response = await publicApp.handle(new Request(
+        "http://localhost/api/checkout/order",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            ...selection, gstin, checkoutId, firmName: "Test",
+            whatsapp: "9999999999", email: "test@example.com",
+            expectedTotalAmount: quote.totalAmount,
+          }),
+        },
+      ));
+      expect(response.status).toBe(200);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+    const details = await (await request("/orders/" + checkoutId)).json();
+    expect(details.slots).toHaveLength(21);
+    for (const item of details.items) {
+      expect(item.booking_snapshot).toHaveLength(7);
+      expect(new Set(item.booking_snapshot.map((slot: { time: string }) => slot.time)).size).toBe(1);
+      expect(item.include_fifth_reel).toBeNull();
+    }
+    expect(details.warnings).not.toContain("HISTORICAL_DAILY_TIME_UNKNOWN");
+    await expect(checkoutEstimate({
+      includeGroupMembership: false,
+      promotions: [{ productCode: "weekly_promo", month, day: "friday", time: "evening", includeFifthReel: false }],
+    })).rejects.toMatchObject({ code: "SLOT_UNAVAILABLE" });
+
+    const readCalendar = async () => (await request("/bookings/calendar?month=" + month)).json();
+    const calendar = await readCalendar();
+    expect(calendar.slots.filter((slot: { booking: unknown }) => slot.booking)).toHaveLength(21);
+    for (const time of times) {
+      const [year, monthNumber] = month.split("-").map(Number);
+      const days = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+      expect(calendar.reels.filter((reel: { time: string }) => reel.time === time).map(
+        (reel: { date: string }) => reel.date,
+      )).toEqual(Array.from({ length: days }, (_, index) =>
+        month.slice(0, 8) + String(index + 1).padStart(2, "0"),
+      ));
+    }
+    await client`UPDATE "order" SET expires_at=now()-interval '1 minute' WHERE id=${checkoutId}`;
+    expect((await availability()).daily).toMatchObject({
+      status: "available", availableTimes: [...times],
+    });
+    const expired = await (await request("/orders/" + checkoutId)).json();
+    expect(expired.order).toMatchObject({ status: "cancelled", total_amount: quote.totalAmount });
+    expect(expired.slots).toHaveLength(0);
+    expect(expired.items[0].booking_snapshot).toHaveLength(7);
+
+    const legacyOrder = id(), legacyItem = id();
+    const legacySlots = generateMonthlySlots(month);
+    await client`INSERT INTO "order"(id,business_id,subtotal_amount,discount_amount,total_amount,status) VALUES (${legacyOrder},${businessId},2000000,100,1999900,'paid')`;
+    await client`INSERT INTO order_item(id,order_id,product_id,unit_price,discount_amount,include_fifth_reel,booking_snapshot) VALUES (${legacyItem},${legacyOrder},${dailyId},2000000,100,true,${JSON.stringify(legacySlots)}::text::jsonb)`;
+    for (const slot of legacySlots)
+      await client`INSERT INTO slot_booking(order_item_id,month,day,time) VALUES (${legacyItem},${month},${slot.day},${slot.time})`;
+    const legacyCalendar = await readCalendar();
+    expect(legacyCalendar.warnings).toContain("HISTORICAL_DAILY_TIME_UNKNOWN");
+    expect(legacyCalendar.reels).toHaveLength(0);
+    expect(legacyCalendar.slots.filter((slot: { booking: unknown }) => slot.booking)).toHaveLength(21);
+    expect((await availability()).daily).toMatchObject({ status: "booked", availableTimes: [] });
+    const legacyResponse = await request("/orders/" + legacyOrder);
+    expect(legacyResponse.status).toBe(200);
+    const legacy = await legacyResponse.json();
+    expect(legacy.warnings).toContain("HISTORICAL_DAILY_TIME_UNKNOWN");
+    expect(legacy.order).toMatchObject({ status: "paid", total_amount: 1999900 });
+    expect(legacy.items[0].booking_snapshot).toEqual(legacySlots);
   });
   test("revoke-all invalidates every session", async () => {
     expect((await request("/sessions/revoke-all", "POST", {})).status).toBe(

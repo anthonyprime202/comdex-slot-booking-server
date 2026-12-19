@@ -1,7 +1,9 @@
 import { inArray } from "drizzle-orm";
 import {
   getMonths,
-  getPromotionSlots,
+  getMonthlyAvailability,
+  generateMonthlySlots,
+  slotKey,
   validateSelection,
   assertSlotsAvailable,
 } from "../booking/slots";
@@ -40,21 +42,10 @@ export async function checkoutAvailability() {
     .from(slotBookingTable)
     .where(inArray(slotBookingTable.month, months));
 
-  const monthly = monthlyMonths.map((month) => {
-    const bookedCount = bookings.filter(
-      (booking) => booking.month == month,
-    ).length;
-    const status =
-      bookedCount === 0
-        ? "available"
-        : bookedCount === 21
-          ? "booked"
-          : "partial";
-    return {
-      month,
-      status,
-    };
-  });
+  const occupied = new Set(bookings.map(slotKey));
+  const monthly = monthlyMonths.map((month) =>
+    getMonthlyAvailability(month, occupied),
+  );
 
   const weekly = weeklyMonths.map((month) => {
     const bookedSlots = bookings
@@ -62,7 +53,7 @@ export async function checkoutAvailability() {
       .map(({ day, month }) => ({ day, month }));
     return {
       month,
-      availableCount: 21 - bookedSlots.length,
+      availableCount: generateMonthlySlots(month).length - bookedSlots.length,
       bookedSlots,
     };
   });
@@ -92,11 +83,8 @@ async function calculateQuote(
   database: QueryDatabase,
   gstin?: string,
 ) {
-  validateSelection(input);
-
-  const allSlots = input.promotions.flatMap(getPromotionSlots);
-
-  await assertSlotsAvailable(allSlots, database);
+  const selectedSlots = validateSelection(input);
+  await assertSlotsAvailable(selectedSlots.flat(), database);
 
   const products = await database.select().from(productTable);
 
@@ -121,7 +109,7 @@ async function calculateQuote(
     (item) => item.productId === groupProduct.id,
   );
 
-  const items: QuoteItem[] = input.promotions.map((promotion) => {
+  const items: QuoteItem[] = input.promotions.map((promotion, index) => {
     const product = getProduct(promotion.productCode);
     if (!product.isActive)
       throw new ApiError(
@@ -137,10 +125,9 @@ async function calculateQuote(
         : 0;
 
     return {
-      includeFifthReel:
-        promotion.productCode === PRODUCT_CODES.WEEKLY
-          ? promotion.includeFifthReel
-          : true,
+      ...(promotion.productCode === PRODUCT_CODES.WEEKLY
+        ? { includeFifthReel: promotion.includeFifthReel }
+        : {}),
       productId: product.id,
       productCode: promotion.productCode,
       discountId: null,
@@ -148,7 +135,7 @@ async function calculateQuote(
       surchargeAmount,
       discountAmount: 0,
       totalAmount: product.price + surchargeAmount,
-      slots: getPromotionSlots(promotion),
+      slots: selectedSlots[index]!,
     };
   });
 

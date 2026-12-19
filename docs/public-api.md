@@ -1,4 +1,16 @@
-# Checkout estimate
+# Public checkout API
+
+## Booking availability
+
+`GET /api/checkout/availability` returns `{ monthly, weekly }`. Months use `YYYY-MM-01`. The monthly window covers six months starting two months after the current month. The weekly window covers four months starting one month after the current month.
+
+Each monthly record has `{ month, status, availableTimes }`. The time options are `morning`, `afternoon` and `evening`. An option appears in `availableTimes` only when all seven weekdays at that time are free. The status is `available` when all three times are free, `partial` when one or two are free, and `booked` when none are free. A month can have status `booked` while individual slots remain available for weekly promotions.
+
+```json
+{"month":"2027-03-01","status":"partial","availableTimes":["afternoon","evening"]}
+```
+
+Each weekly record has `{ month, availableCount, bookedSlots }`. The count is the number of free recurring weekday/time combinations out of 21. Each booked combination contributes one existing `{ day, month }` entry.
 
 ## Customer cancellation
 
@@ -50,7 +62,7 @@ Apply the generated `20261219080849_customer_cancellation` migration before enab
 
 `POST /api/checkout/estimate` is public and independent of admin configuration. Send JSON using `Content-Type: application/json`. No GSTIN or session is required.
 
-The request schema matches `/api/checkout/quote` with GSTIN omitted.
+The promotion selection schema is shared by `POST /api/checkout/estimate`, `POST /api/checkout/quote` and `POST /api/checkout/order`. Quotes and orders also require GSTIN. Order creation takes the quoted total in `expectedTotalAmount`, a `checkoutId`, and the business contact fields `firmName`, `whatsapp` and `email`.
 
 ```ts
 type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' |
@@ -65,6 +77,7 @@ type Promotion = {
 } | {
   productCode: 'daily_promo';
   month: string; // YYYY-MM-01 within the monthly booking window
+  time: SlotTime;
 };
 interface EstimateRequest {
   promotions: Promotion[]; // required, at most 100
@@ -90,7 +103,9 @@ interface EstimateResponse {
 }
 ```
 
-All monetary numbers are integer paise. Subtotal includes original prices and surcharges. Total subtracts discounts from subtotal. Group membership has an empty slots array. Promotion items include fifth-reel selection metadata as in the authoritative quotation.
+All monetary numbers are integer paise. Subtotal includes original prices and surcharges. Total subtracts discounts from subtotal. Group membership has an empty slots array. Weekly promotion items include fifth-reel selection metadata.
+
+A daily promotion reserves seven recurring slots at its selected time and includes one reel on every calendar date in that month. Up to three daily promotions can share a month, including within one order, when each selects a different time. A weekly slot at the same month and time overlaps the daily promotion regardless of weekday. Overlaps within a request return `DUPLICATE_SLOT`. Overlaps with an active reservation return `SLOT_UNAVAILABLE`.
 
 Example request (choose a month currently within the booking window)
 
@@ -114,7 +129,7 @@ Illustrative response using example database prices and a repeatable free-member
 }
 ```
 
-The shared quotation engine reads current database prices and offers on every request. Estimates assume no existing membership and exclude all once-per-business discounts. Repeatable discounts preserve ANY qualifying-product semantics, expiration and active checks, per-rule quantity limits, and best-rule selection. Fifth-reel surcharges use the existing checkout configuration and require a fifth occurrence of the selected weekday. Weekly and full-month slot validation, overlap detection and availability checks are unchanged. Disabled products are rejected. A selected promotion/membership bundle requires an eligible free-membership offer, otherwise it returns `BUNDLE_UNAVAILABLE`.
+The shared quotation engine reads current database prices and offers on every request. Estimates assume no existing membership and exclude all once-per-business discounts. Repeatable discounts preserve ANY qualifying-product semantics, expiration and active checks, per-rule quantity limits, and best-rule selection. The optional fifth-reel surcharge applies only to weekly promotions and requires a fifth occurrence of the selected weekday. Disabled products are rejected. A selected promotion/membership bundle requires an eligible free-membership offer, otherwise it returns `BUNDLE_UNAVAILABLE`.
 
 The endpoint only reads data. It creates no businesses, orders, reservations or payments and does not run expiration writes. Availability can change after the response. Call `/api/checkout/quote` with a validated GSTIN for the authoritative quotation before order creation. Quote and order still require GSTIN.
 

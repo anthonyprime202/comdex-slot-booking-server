@@ -2,8 +2,22 @@ import { sql, SQL } from "drizzle-orm";
 import { dateBounds, Filters, paginate, required, rows, where } from "./common";
 import { expirePendingOrders } from "../orders/reservations";
 import { getPurchaseHistory } from "../checkout/discounts";
-import { PRODUCT_CODES } from "../shared/types";
-import { generateMonthlySlots } from "../booking/slots";
+import { PRODUCT_CODES, Slot } from "../shared/types";
+import { generateMonthlySlots, getDailySlots, slotKey } from "../booking/slots";
+
+const DAILY_TIME_WARNING = "HISTORICAL_DAILY_TIME_UNKNOWN";
+
+function hasConsistentDailyTime(slots: unknown) {
+  if (!Array.isArray(slots)) return false;
+  const first = slots[0];
+  if (!first) return false;
+  const expected = getDailySlots(first.month, first.time);
+  const keys = new Set(slots.map(slotKey));
+  return (
+    slots.length === expected.length &&
+    expected.every((slot) => keys.has(slotKey(slot)))
+  );
+}
 
 export type Listing =
   "orders" | "businesses" | "bookings" | "payments" | "audit-logs";
@@ -144,6 +158,16 @@ export async function orderDetails(id: string) {
     payments.some((p) => p.status === "captured")
   )
     warnings.push("CANCELLED_ITEMS_REVIEW_REFUND");
+  if (
+    items.some((item) =>
+      item.product_code === PRODUCT_CODES.MONTHLY &&
+      !hasConsistentDailyTime(
+        item.booking_snapshot ??
+          slots.filter((slot) => slot.order_item_id === item.id),
+      ),
+    )
+  )
+    warnings.push(DAILY_TIME_WARNING);
   return { order, business: business[0], items, slots, payments, warnings };
 }
 export async function businessDetails(id: string) {
@@ -195,10 +219,10 @@ export function reelDates(booking: {
     "saturday",
   ];
   const dates: string[] = [];
-  const month = booking.month.slice(0, 7);
-  for (let day = 1, occurrence = 0; day <= 31; day++) {
-    const date = new Date(`${month}-${String(day).padStart(2, "0")}T00:00:00Z`);
-    if (date.toISOString().slice(0, 7) !== month) break;
+  const [year, month] = booking.month.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  for (let day = 1, occurrence = 0; day <= daysInMonth; day++) {
+    const date = new Date(Date.UTC(year, month - 1, day));
     if (weekdays[date.getUTCDay()] !== booking.day) continue;
     occurrence++;
     if (
@@ -218,19 +242,36 @@ export async function calendar(month: string) {
     booking:
       bookings.find((b) => b.day === slot.day && b.time === slot.time) ?? null,
   }));
+  const dailyBookings = new Map<string, Slot[]>();
+  for (const booking of bookings) {
+    if (booking.product_code !== PRODUCT_CODES.MONTHLY) continue;
+    const group = dailyBookings.get(booking.order_item_id) ?? [];
+    group.push({ month, day: booking.day, time: booking.time });
+    dailyBookings.set(booking.order_item_id, group);
+  }
+  const ambiguousDailyItems = new Set<string>();
+  for (const [itemId, group] of dailyBookings) {
+    if (!hasConsistentDailyTime(group)) ambiguousDailyItems.add(itemId);
+  }
   const reels = bookings
-    .flatMap((b) => reelDates(b as any).map((date) => ({ date, ...b })))
+    .filter((booking) => !ambiguousDailyItems.has(booking.order_item_id))
+    .flatMap((booking) =>
+      reelDates({
+        month,
+        day: booking.day,
+        product_code: booking.product_code,
+        include_fifth_reel: booking.include_fifth_reel,
+      }).map((date) => ({ date, ...booking })),
+    )
     .sort((a, b) => a.date.localeCompare(b.date));
-  return {
-    month,
-    slots,
-    reels,
-    warnings: bookings.some(
+  const warnings: string[] = [];
+  if (
+    bookings.some(
       (b) =>
         b.product_code === PRODUCT_CODES.WEEKLY &&
         b.include_fifth_reel === null,
     )
-      ? ["HISTORICAL_FIFTH_REEL_UNKNOWN"]
-      : [],
-  };
+  ) warnings.push("HISTORICAL_FIFTH_REEL_UNKNOWN");
+  if (ambiguousDailyItems.size) warnings.push(DAILY_TIME_WARNING);
+  return { month, slots, reels, warnings };
 }
