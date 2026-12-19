@@ -4,7 +4,7 @@ export function responseCorsHeaders(request: Request) {
   const origin = request.headers.get('origin');
   const allowed = isAdminPath(request)
     ? (Bun.env.ADMIN_ALLOWED_ORIGINS ?? '').split(',').map(value => value.trim()).filter(Boolean)
-    : ['http://localhost:5173'];
+    : (Bun.env.PUBLIC_ALLOWED_ORIGINS ?? (Bun.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173')).split(',').map(value => value.trim()).filter(Boolean);
   if (!origin || !allowed.includes(origin)) return undefined;
   return {
     'Access-Control-Allow-Origin': origin,

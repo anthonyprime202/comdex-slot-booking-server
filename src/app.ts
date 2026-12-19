@@ -29,11 +29,8 @@ export const app = new Elysia({ prefix: "/api" })
   })
   .onRequest(({ request, set }) => {
     if (isAdminPath(request)) return;
-    if (request.headers.get("origin") === "http://localhost:5173") {
-      set.headers["Access-Control-Allow-Origin"] = "http://localhost:5173";
-      set.headers["Access-Control-Allow-Credentials"] = "true";
-      set.headers["Access-Control-Expose-Headers"] = "Content-Disposition";
-    }
+    const cors = responseCorsHeaders(request);
+    if (cors) Object.assign(set.headers, cors);
     set.headers["Vary"] = "Origin";
     if (request.method === "OPTIONS") {
       set.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, OPTIONS";

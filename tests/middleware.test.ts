@@ -2,6 +2,39 @@ import { test, expect, spyOn } from "bun:test";
 import { app } from "../src/app";
 import { db } from "../src/db/client";
 
+test('production public origins work independently on success, errors and preflight', async()=>{
+  const keys=['NODE_ENV','PUBLIC_ALLOWED_ORIGINS','ADMIN_ALLOWED_ORIGINS','ADMIN_PASSWORD_HASH'] as const;
+  const saved=keys.map(key=>Bun.env[key]);
+  Bun.env.NODE_ENV='production';
+  Bun.env.PUBLIC_ALLOWED_ORIGINS='https://shop.vercel.app, https://shop.example.com';
+  delete Bun.env.ADMIN_ALLOWED_ORIGINS; delete Bun.env.ADMIN_PASSWORD_HASH;
+  const select=spyOn(db,'select').mockImplementation((()=>({from:()=>Promise.resolve([])})) as any);
+  const call=(path:string,origin:string,method='GET',body?:string)=>app.handle(new Request('http://localhost/api'+path,{method,headers:{origin,'content-type':'application/json'},body}));
+  try {
+    for(const origin of ['https://shop.vercel.app','https://shop.example.com']) {
+      const success=await call('/products',origin);
+      expect(success.status).toBe(200);
+      expect(success.headers.get('access-control-allow-origin')).toBe(origin);
+      const error=await call('/checkout/quote',origin,'POST','{}');
+      expect(error.status).toBe(422);
+      expect(error.headers.get('access-control-allow-origin')).toBe(origin);
+      const preflight=await call('/checkout/order',origin,'OPTIONS');
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get('access-control-allow-origin')).toBe(origin);
+      const admin=await call('/admin/products',origin);
+      expect(admin.status).toBe(503);
+      expect(admin.headers.get('access-control-allow-origin')).toBeNull();
+    }
+    expect((await call('/products','https://shop.vercel.app.evil.example')).headers.get('access-control-allow-origin')).toBeNull();
+    expect((await call('/products','http://localhost:5173')).headers.get('access-control-allow-origin')).toBeNull();
+    delete Bun.env.PUBLIC_ALLOWED_ORIGINS;
+    expect((await call('/products','https://shop.vercel.app')).headers.get('access-control-allow-origin')).toBeNull();
+  } finally {
+    select.mockRestore();
+    keys.forEach((key,index)=>{if(saved[index]===undefined)delete Bun.env[key];else Bun.env[key]=saved[index];});
+  }
+});
+
 test("assembled API isolates admin hooks and CORS without admin configuration", async () => {
   const names = ['ADMIN_PASSWORD_HASH', 'ADMIN_ALLOWED_ORIGINS', 'RAZORPAY_WEBHOOK_SECRET'] as const;
   const saved = names.map(name => Bun.env[name]);

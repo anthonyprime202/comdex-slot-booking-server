@@ -20,6 +20,8 @@ Administrative API setup, endpoint contracts, migrations and tests: [docs/admin-
 
 Public checkout estimate contract: [docs/public-api.md](docs/public-api.md).
 
+Render and Vercel configuration: [docs/deployment.md](docs/deployment.md).
+
 - `src/index.ts`: server startup and error handling
 - `src/http/`: routes and request schemas
 - `src/checkout/`: availability, quotes, and discounts

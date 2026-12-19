@@ -3,13 +3,14 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "../db/client";
 import { adminSessionTable } from "../db/schema";
 import { audit, fail } from "./common";
+import { decodePasswordHash } from "../config/password-hash";
 
 export const digest = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 export const cookieName = () =>
   Bun.env.NODE_ENV === "production" ? "__Host-comdex-admin" : "comdex-admin";
 export function configuration() {
-  const hash = Bun.env.ADMIN_PASSWORD_HASH;
+  const hash = decodePasswordHash(Bun.env.ADMIN_PASSWORD_HASH);
   const origins = (Bun.env.ADMIN_ALLOWED_ORIGINS ?? "")
     .split(",")
     .map((s) => s.trim())

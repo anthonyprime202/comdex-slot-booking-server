@@ -1,4 +1,5 @@
 import { emitKeypressEvents } from "node:readline";
+import { encodePasswordHash } from "../src/config/password-hash";
 
 if (!process.stdin.isTTY || !process.stdout.isTTY)
   throw new Error(
@@ -37,10 +38,10 @@ if (password.length < 16 || password.length > 256)
 if (password !== (await hidden("Confirm password (hidden): ")))
   throw new Error("Passwords differ.");
 console.log(
-  await Bun.password.hash(password, {
+  encodePasswordHash(await Bun.password.hash(password, {
     algorithm: "argon2id",
     memoryCost: 65536,
     timeCost: 3,
-  }),
+  })),
 );
 export {};
