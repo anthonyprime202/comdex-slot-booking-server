@@ -1,0 +1,408 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e349fa1b-bf00-4f9b-93f5-40e46c9f27cd",
+  "prevIds": [
+    "843f6b9b-4225-4fef-9945-ab496207fbbe"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "order_item",
+        "order_item_order_idx"
+      ],
+      "writes": [
+        "s|idx|public.order_item_order_idx",
+        "n|idx|public.order_item_order_idx",
+        "e|idx|public.order_item_order_idx",
+        "n|rel|public.order_item_order_idx"
+      ],
+      "reads": [
+        "n|tbl|public.order_item",
+        "n|sch|public",
+        "n|col|public.order_item.order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "order_item",
+        "order_item_product_idx"
+      ],
+      "writes": [
+        "s|idx|public.order_item_product_idx",
+        "n|idx|public.order_item_product_idx",
+        "e|idx|public.order_item_product_idx",
+        "n|rel|public.order_item_product_idx"
+      ],
+      "reads": [
+        "n|tbl|public.order_item",
+        "n|sch|public",
+        "n|col|public.order_item.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "order",
+        "order_created_idx"
+      ],
+      "writes": [
+        "s|idx|public.order_created_idx",
+        "n|idx|public.order_created_idx",
+        "e|idx|public.order_created_idx",
+        "n|rel|public.order_created_idx"
+      ],
+      "reads": [
+        "n|tbl|public.order",
+        "n|sch|public",
+        "n|col|public.order.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "order",
+        "order_business_idx"
+      ],
+      "writes": [
+        "s|idx|public.order_business_idx",
+        "n|idx|public.order_business_idx",
+        "e|idx|public.order_business_idx",
+        "n|rel|public.order_business_idx"
+      ],
+      "reads": [
+        "n|tbl|public.order",
+        "n|sch|public",
+        "n|col|public.order.business_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "order",
+        "order_expiry_idx"
+      ],
+      "writes": [
+        "s|idx|public.order_expiry_idx",
+        "n|idx|public.order_expiry_idx",
+        "e|idx|public.order_expiry_idx",
+        "n|rel|public.order_expiry_idx"
+      ],
+      "reads": [
+        "n|tbl|public.order",
+        "n|sch|public",
+        "n|col|public.order.status",
+        "n|col|public.order.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment",
+        "payment_order_idx"
+      ],
+      "writes": [
+        "s|idx|public.payment_order_idx",
+        "n|idx|public.payment_order_idx",
+        "e|idx|public.payment_order_idx",
+        "n|rel|public.payment_order_idx"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public",
+        "n|col|public.payment.order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment",
+        "payment_created_idx"
+      ],
+      "writes": [
+        "s|idx|public.payment_created_idx",
+        "n|idx|public.payment_created_idx",
+        "e|idx|public.payment_created_idx",
+        "n|rel|public.payment_created_idx"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public",
+        "n|col|public.payment.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "slot_booking",
+        "slot_booking_month_idx"
+      ],
+      "writes": [
+        "s|idx|public.slot_booking_month_idx",
+        "n|idx|public.slot_booking_month_idx",
+        "e|idx|public.slot_booking_month_idx",
+        "n|rel|public.slot_booking_month_idx"
+      ],
+      "reads": [
+        "n|tbl|public.slot_booking",
+        "n|sch|public",
+        "n|col|public.slot_booking.month"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "slot_booking",
+        "slot_booking_item_idx"
+      ],
+      "writes": [
+        "s|idx|public.slot_booking_item_idx",
+        "n|idx|public.slot_booking_item_idx",
+        "e|idx|public.slot_booking_item_idx",
+        "n|rel|public.slot_booking_item_idx"
+      ],
+      "reads": [
+        "n|tbl|public.slot_booking",
+        "n|sch|public",
+        "n|col|public.slot_booking.order_item_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_item",
+        "name": "order_item_order_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_item",
+        "name": "order_item_product_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order",
+        "name": "order_created_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order",
+        "name": "order_business_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "business_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order",
+        "name": "order_expiry_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "payment_order_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "payment_created_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "slot_booking",
+        "name": "slot_booking_month_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "month",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "slot_booking",
+        "name": "slot_booking_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "order_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1652 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "62804e00-ff6c-4707-80cd-e6e648839d3b",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "discount_type"
+      ],
+      "writes": [
+        "s|enum|public.discount_type",
+        "n|enum|public.discount_type",
+        "e|enum|public.discount_type",
+        "n|type|public.discount_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "order_item_status"
+      ],
+      "writes": [
+        "s|enum|public.order_item_status",
+        "n|enum|public.order_item_status",
+        "e|enum|public.order_item_status",
+        "n|type|public.order_item_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "order_status"
+      ],
+      "writes": [
+        "s|enum|public.order_status",
+        "n|enum|public.order_status",
+        "e|enum|public.order_status",
+        "n|type|public.order_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_status"
+      ],
+      "writes": [
+        "s|enum|public.payment_status",
+        "n|enum|public.payment_status",
+        "e|enum|public.payment_status",
+        "n|type|public.payment_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "slot_time"
+      ],
+      "writes": [
+        "s|enum|public.slot_time",
+        "n|enum|public.slot_time",
+        "e|enum|public.slot_time",
+        "n|type|public.slot_time"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "weekday"
+      ],
+      "writes": [
+        "s|enum|public.weekday",
+        "n|enum|public.weekday",
+        "e|enum|public.weekday",
+        "n|type|public.weekday"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "business"
+      ],
+      "writes": [
+        "s|tbl|public.business",
+        "n|tbl|public.business",
+        "e|tbl|public.business",
+        "n|rel|public.business",
+        "n|type|public.business",
+        "n|rel|public.business_pkey",
+        "n|rel|public.business_gstin_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "discount_requirement"
+      ],
+      "writes": [
+        "s|tbl|public.discount_requirement",
+        "n|tbl|public.discount_requirement",
+        "e|tbl|public.discount_requirement",
+        "n|rel|public.discount_requirement",
+        "n|type|public.discount_requirement",
+        "n|rel|public.discount_requirement_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "discount_rule"
+      ],
+      "writes": [
+        "s|tbl|public.discount_rule",
+        "n|tbl|public.discount_rule",
+        "e|tbl|public.discount_rule",
+        "n|rel|public.discount_rule",
+        "n|type|public.discount_rule",
+        "n|rel|public.discount_rule_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.discount_type"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "discount"
+      ],
+      "writes": [
+        "s|tbl|public.discount",
+        "n|tbl|public.discount",
+        "e|tbl|public.discount",
+        "n|rel|public.discount",
+        "n|type|public.discount",
+        "n|rel|public.discount_pkey",
+        "n|rel|public.discount_code_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_item"
+      ],
+      "writes": [
+        "s|tbl|public.order_item",
+        "n|tbl|public.order_item",
+        "e|tbl|public.order_item",
+        "n|rel|public.order_item",
+        "n|type|public.order_item",
+        "n|rel|public.order_item_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.order_item_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "order"
+      ],
+      "writes": [
+        "s|tbl|public.order",
+        "n|tbl|public.order",
+        "e|tbl|public.order",
+        "n|rel|public.order",
+        "n|type|public.order",
+        "n|rel|public.order_pkey",
+        "n|rel|public.order_razorpay_order_id_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.order_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment"
+      ],
+      "writes": [
+        "s|tbl|public.payment",
+        "n|tbl|public.payment",
+        "e|tbl|public.payment",
+        "n|rel|public.payment",
+        "n|type|public.payment",
+        "n|rel|public.payment_pkey",
+        "n|rel|public.payment_razorpay_payment_id_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.payment_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product"
+      ],
+      "writes": [
+        "s|tbl|public.product",
+        "n|tbl|public.product",
+        "e|tbl|public.product",
+        "n|rel|public.product",
+        "n|type|public.product",
+        "n|rel|public.product_pkey",
+        "n|rel|public.product_code_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "slot_booking"
+      ],
+      "writes": [
+        "s|tbl|public.slot_booking",
+        "n|tbl|public.slot_booking",
+        "e|tbl|public.slot_booking",
+        "n|rel|public.slot_booking",
+        "n|type|public.slot_booking",
+        "n|rel|public.slot_booking_pkey",
+        "n|rel|public.slot_booking_day_time_month_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.weekday",
+        "n|enum|public.slot_time"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "discount_requirement"
+      ],
+      "writes": [
+        "s|fk|public.discount_requirement.discount_requirement_product_id_product_id_fkey",
+        "n|fk|public.discount_requirement.discount_requirement_product_id_product_id_fkey",
+        "e|fk|public.discount_requirement.discount_requirement_product_id_product_id_fkey",
+        "n|con|public.discount_requirement.discount_requirement_product_id_product_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.discount_requirement",
+        "n|sch|public",
+        "n|tbl|public.product",
+        "n|sch|public",
+        "n|col|public.discount_requirement.product_id",
+        "n|col|public.product.id",
+        "e|uniqueness|public.product.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "discount_requirement"
+      ],
+      "writes": [
+        "s|fk|public.discount_requirement.discount_requirement_discount_id_discount_id_fkey",
+        "n|fk|public.discount_requirement.discount_requirement_discount_id_discount_id_fkey",
+        "e|fk|public.discount_requirement.discount_requirement_discount_id_discount_id_fkey",
+        "n|con|public.discount_requirement.discount_requirement_discount_id_discount_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.discount_requirement",
+        "n|sch|public",
+        "n|tbl|public.discount",
+        "n|sch|public",
+        "n|col|public.discount_requirement.discount_id",
+        "n|col|public.discount.id",
+        "e|uniqueness|public.discount.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "discount_rule"
+      ],
+      "writes": [
+        "s|fk|public.discount_rule.discount_rule_product_id_product_id_fkey",
+        "n|fk|public.discount_rule.discount_rule_product_id_product_id_fkey",
+        "e|fk|public.discount_rule.discount_rule_product_id_product_id_fkey",
+        "n|con|public.discount_rule.discount_rule_product_id_product_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.discount_rule",
+        "n|sch|public",
+        "n|tbl|public.product",
+        "n|sch|public",
+        "n|col|public.discount_rule.product_id",
+        "n|col|public.product.id",
+        "e|uniqueness|public.product.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "discount_rule"
+      ],
+      "writes": [
+        "s|fk|public.discount_rule.discount_rule_discount_id_discount_id_fkey",
+        "n|fk|public.discount_rule.discount_rule_discount_id_discount_id_fkey",
+        "e|fk|public.discount_rule.discount_rule_discount_id_discount_id_fkey",
+        "n|con|public.discount_rule.discount_rule_discount_id_discount_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.discount_rule",
+        "n|sch|public",
+        "n|tbl|public.discount",
+        "n|sch|public",
+        "n|col|public.discount_rule.discount_id",
+        "n|col|public.discount.id",
+        "e|uniqueness|public.discount.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_item"
+      ],
+      "writes": [
+        "s|fk|public.order_item.order_item_product_id_product_id_fkey",
+        "n|fk|public.order_item.order_item_product_id_product_id_fkey",
+        "e|fk|public.order_item.order_item_product_id_product_id_fkey",
+        "n|con|public.order_item.order_item_product_id_product_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.order_item",
+        "n|sch|public",
+        "n|tbl|public.product",
+        "n|sch|public",
+        "n|col|public.order_item.product_id",
+        "n|col|public.product.id",
+        "e|uniqueness|public.product.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_item"
+      ],
+      "writes": [
+        "s|fk|public.order_item.order_item_order_id_order_id_fkey",
+        "n|fk|public.order_item.order_item_order_id_order_id_fkey",
+        "e|fk|public.order_item.order_item_order_id_order_id_fkey",
+        "n|con|public.order_item.order_item_order_id_order_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.order_item",
+        "n|sch|public",
+        "n|tbl|public.order",
+        "n|sch|public",
+        "n|col|public.order_item.order_id",
+        "n|col|public.order.id",
+        "e|uniqueness|public.order.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_item"
+      ],
+      "writes": [
+        "s|fk|public.order_item.order_item_discount_id_discount_id_fkey",
+        "n|fk|public.order_item.order_item_discount_id_discount_id_fkey",
+        "e|fk|public.order_item.order_item_discount_id_discount_id_fkey",
+        "n|con|public.order_item.order_item_discount_id_discount_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.order_item",
+        "n|sch|public",
+        "n|tbl|public.discount",
+        "n|sch|public",
+        "n|col|public.order_item.discount_id",
+        "n|col|public.discount.id",
+        "e|uniqueness|public.discount.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "order"
+      ],
+      "writes": [
+        "s|fk|public.order.order_business_id_business_id_fkey",
+        "n|fk|public.order.order_business_id_business_id_fkey",
+        "e|fk|public.order.order_business_id_business_id_fkey",
+        "n|con|public.order.order_business_id_business_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.order",
+        "n|sch|public",
+        "n|tbl|public.business",
+        "n|sch|public",
+        "n|col|public.order.business_id",
+        "n|col|public.business.id",
+        "e|uniqueness|public.business.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment"
+      ],
+      "writes": [
+        "s|fk|public.payment.payment_order_id_order_id_fkey",
+        "n|fk|public.payment.payment_order_id_order_id_fkey",
+        "e|fk|public.payment.payment_order_id_order_id_fkey",
+        "n|con|public.payment.payment_order_id_order_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public",
+        "n|tbl|public.order",
+        "n|sch|public",
+        "n|col|public.payment.order_id",
+        "n|col|public.order.id",
+        "e|uniqueness|public.order.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "slot_booking"
+      ],
+      "writes": [
+        "s|fk|public.slot_booking.slot_booking_order_item_id_order_item_id_fkey",
+        "n|fk|public.slot_booking.slot_booking_order_item_id_order_item_id_fkey",
+        "e|fk|public.slot_booking.slot_booking_order_item_id_order_item_id_fkey",
+        "n|con|public.slot_booking.slot_booking_order_item_id_order_item_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.slot_booking",
+        "n|sch|public",
+        "n|tbl|public.order_item",
+        "n|sch|public",
+        "n|col|public.slot_booking.order_item_id",
+        "n|col|public.order_item.id",
+        "e|uniqueness|public.order_item.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "business",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "discount_requirement",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "discount_rule",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "discount",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "order_item",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "order",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "payment",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "product",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "slot_booking",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "discount_type",
+      "values": [
+        "fixed",
+        "percentage",
+        "free_item"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "order_item_status",
+      "values": [
+        "placed",
+        "cancelled"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "order_status",
+      "values": [
+        "pending",
+        "paid",
+        "cancelled"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "payment_status",
+      "values": [
+        "pending",
+        "authorized",
+        "captured",
+        "failed",
+        "refunded"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "slot_time",
+      "values": [
+        "morning",
+        "afternoon",
+        "evening"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "weekday",
+      "values": [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "table": "business",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "business",
+      "name": "gstin",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "business",
+      "name": "firm_name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "business",
+      "name": "whatsapp",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "business",
+      "name": "email",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "business",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount_requirement",
+      "name": "product_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount_requirement",
+      "name": "discount_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount_rule",
+      "name": "id",
+      "type": "serial",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount_rule",
+      "name": "product_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount_rule",
+      "name": "discount_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount_rule",
+      "name": "max_quantity",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount_rule",
+      "name": "type",
+      "type": "discount_type",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount_rule",
+      "name": "value",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount",
+      "name": "code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount",
+      "name": "once",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "true",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount",
+      "name": "expires_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount",
+      "name": "is_active",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "product_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "order_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "discount_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "unit_price",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "surcharge_amount",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "0",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "discount_amount",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "0",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "status",
+      "type": "order_item_status",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'placed'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "business_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "expires_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now() + interval '10 minutes'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "cancelled_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "cancellation_reason",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "subtotal_amount",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "discount_amount",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "total_amount",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "status",
+      "type": "order_status",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'pending'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "razorpay_order_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "payment",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "payment",
+      "name": "order_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "payment",
+      "name": "razorpay_payment_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "payment",
+      "name": "amount",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "payment",
+      "name": "status",
+      "type": "payment_status",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'pending'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "payment",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "product",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "product",
+      "name": "code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "product",
+      "name": "price",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "slot_booking",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "slot_booking",
+      "name": "order_item_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "slot_booking",
+      "name": "month",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "slot_booking",
+      "name": "day",
+      "type": "weekday",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "slot_booking",
+      "name": "time",
+      "type": "slot_time",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "discount_requirement",
+      "name": "discount_requirement_product_id_product_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "product_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "product",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "discount_requirement",
+      "name": "discount_requirement_discount_id_discount_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "discount_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "discount",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "discount_rule",
+      "name": "discount_rule_product_id_product_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "product_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "product",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "discount_rule",
+      "name": "discount_rule_discount_id_discount_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "discount_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "discount",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "order_item_product_id_product_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "product_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "product",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "order_item_order_id_order_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "order_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "order",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "order_item_discount_id_discount_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "discount_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "discount",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "order_business_id_business_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "business_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "business",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "payment",
+      "name": "payment_order_id_order_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "order_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "order",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "slot_booking",
+      "name": "slot_booking_order_item_id_order_item_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "order_item_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "order_item",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "discount_requirement",
+      "name": "discount_requirement_pkey",
+      "columns": [
+        "discount_id",
+        "product_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "business",
+      "name": "business_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "discount_rule",
+      "name": "discount_rule_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "discount",
+      "name": "discount_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "order_item",
+      "name": "order_item_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "order_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "payment",
+      "name": "payment_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "product",
+      "name": "product_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "slot_booking",
+      "name": "slot_booking_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "slot_booking",
+      "name": "slot_booking_day_time_month_unique",
+      "nameExplicit": false,
+      "columns": [
+        "day",
+        "time",
+        "month"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "business",
+      "name": "business_gstin_key",
+      "nameExplicit": false,
+      "columns": [
+        "gstin"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "discount",
+      "name": "discount_code_key",
+      "nameExplicit": false,
+      "columns": [
+        "code"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "order",
+      "name": "order_razorpay_order_id_key",
+      "nameExplicit": false,
+      "columns": [
+        "razorpay_order_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "payment",
+      "name": "payment_razorpay_payment_id_key",
+      "nameExplicit": false,
+      "columns": [
+        "razorpay_payment_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "product",
+      "name": "product_code_key",
+      "nameExplicit": false,
+      "columns": [
+        "code"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    }
+  ]
+}

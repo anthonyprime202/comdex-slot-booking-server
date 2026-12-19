@@ -1,0 +1,121 @@
+# Checkout estimate
+
+## Customer cancellation
+
+`POST /api/orders/:id/cancel` accepts an order UUID in the path and JSON body `{ "cancellationToken": "64 lowercase hexadecimal characters" }`. The capability must be sent in the JSON body, never in URLs, analytics, logs or error reports. No customer account, GSTIN authorization or admin session is used. Responses have `Cache-Control: no-store`.
+
+Before creating a checkout, the frontend must generate 32 cryptographically random bytes and retain the token with that checkout ID for retries and cancellation. For example, `Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('')`. Send it as `cancellationToken` in the existing `POST /api/checkout/order` body. The backend stores only its SHA-256 hash, bound to the order in `order_cancellation_capability`. Tokens and hashes are never returned. Keep the capability private and reuse the same token when retrying that checkout ID. Generate a fresh token for a new checkout ID.
+
+The creation field is optional for backward compatibility with existing clients. A token-bound order cannot be retried without its matching token. Legacy orders without a token can still use the old retry, status and expiration flow, but cannot use customer cancellation. Supplying a new token on a legacy retry does not grant cancellation rights or bind that order retroactively.
+
+Cancellation permits only pending orders whose gateway initialization completed. The server fetches the Razorpay order, its payments, and the order again. Both snapshots must agree, the complete payment count must match the gateway attempt count, the order must be unpaid, and every observed attempt must be failed. Created/in-progress, authorized, captured, refunded, unknown, inconsistent or incomplete payment states prevent cancellation. Successful payments discovered during verification are reconciled through the existing payment service. Gateway network errors leave the order unchanged by the cancellation operation.
+
+After gateway verification, the transaction locks the order and rechecks local payment records. Concurrent verification, webhooks and expiration serialize on this lock. An eligible cancellation records the timestamp and fixed reason `Customer abandoned checkout` on the order and placed items, releases inventory through the existing utility, and preserves prices, totals and payment history. Matching-token retries for an already cancelled order return its status without repeating cancellation effects. Paid orders reject customer cancellation.
+
+The response matches `GET /api/orders/:id/status`.
+
+```ts
+interface OrderStatusResponse {
+  orderId: string;
+  status: 'pending' | 'paid' | 'cancelled';
+  paymentStatus: 'pending' | 'authorized' | 'captured' | 'failed' | 'refunded';
+  totalAmount: number; // integer INR paise
+  currency: 'INR';
+  expiresAt: string; // ISO timestamp
+  requiresReview: boolean;
+  checkout: null | {
+    orderId: string;
+    razorpayOrderId: string | null;
+    amount: number;
+    currency: 'INR';
+    keyId: string;
+    expiresAt: string;
+  };
+}
+```
+
+Example successful response
+
+```json
+{"orderId":"00000000-0000-4000-8000-000000000001","status":"cancelled","paymentStatus":"pending","totalAmount":550000,"currency":"INR","expiresAt":"2026-12-19T08:10:00.000Z","requiresReview":false,"checkout":null}
+```
+
+`paymentStatus: pending` is the existing status convention when there are no payment records. Validation errors return 422. Missing, incorrect, cross-order or legacy capabilities return 403 `INVALID_CANCELLATION_TOKEN`. Ineligible orders, active payments or ambiguous gateway snapshots return 409 `CANCELLATION_UNRESOLVED`. Gateway verification failures return 502 `PAYMENT_GATEWAY_ERROR`. Payment reconciliation can also return its existing mismatch/invalid-gateway errors. After a conflict, refresh order status to observe any reconciled capture.
+
+This is local cancellation. Razorpay can receive a payment after the final gateway snapshot. Such captures continue through late-payment reconciliation, flag the cancelled order for review and never restore slots. No automatic refund or Razorpay cancellation call is made. Gateway semantics follow the [Razorpay order lifecycle](https://razorpay.com/docs/payments/orders).
+
+Apply the generated `20261219080849_customer_cancellation` migration before enabling this flow. It adds only the capability table with an order foreign key. Existing rows and financial history are unchanged.
+
+## Price estimates
+
+`POST /api/checkout/estimate` is public and independent of admin configuration. Send JSON using `Content-Type: application/json`. No GSTIN or session is required.
+
+The request schema matches `/api/checkout/quote` with GSTIN omitted.
+
+```ts
+type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' |
+  'friday' | 'saturday' | 'sunday';
+type SlotTime = 'morning' | 'afternoon' | 'evening';
+type Promotion = {
+  productCode: 'weekly_promo';
+  month: string; // YYYY-MM-01 within the weekly booking window
+  day: Weekday;
+  time: SlotTime;
+  includeFifthReel: boolean;
+} | {
+  productCode: 'daily_promo';
+  month: string; // YYYY-MM-01 within the monthly booking window
+};
+interface EstimateRequest {
+  promotions: Promotion[]; // required, at most 100
+  includeGroupMembership: boolean; // required
+}
+interface EstimateResponse {
+  isEstimate: true;
+  items: {
+    productId: string;
+    productCode: string;
+    discountId: string | null;
+    unitPrice: number;
+    surchargeAmount: number;
+    discountAmount: number;
+    totalAmount: number;
+    includeFifthReel?: boolean;
+    slots: { month: string; day: Weekday; time: SlotTime }[];
+  }[];
+  subtotalAmount: number;
+  discountAmount: number;
+  totalAmount: number;
+  currency: 'INR';
+}
+```
+
+All monetary numbers are integer paise. Subtotal includes original prices and surcharges. Total subtracts discounts from subtotal. Group membership has an empty slots array. Promotion items include fifth-reel selection metadata as in the authoritative quotation.
+
+Example request (choose a month currently within the booking window)
+
+```json
+{"promotions":[{"productCode":"weekly_promo","month":"2027-01-01","day":"friday","time":"morning","includeFifthReel":true}],"includeGroupMembership":true}
+```
+
+Illustrative response using example database prices and a repeatable free-membership offer
+
+```json
+{
+  "isEstimate":true,
+  "items":[
+    {"productId":"00000000-0000-4000-8000-000000000001","productCode":"weekly_promo","discountId":null,"unitPrice":500000,"surchargeAmount":50000,"discountAmount":0,"totalAmount":550000,"includeFifthReel":true,"slots":[{"month":"2027-01-01","day":"friday","time":"morning"}]},
+    {"productId":"00000000-0000-4000-8000-000000000002","productCode":"group_membership","discountId":"00000000-0000-4000-8000-000000000003","unitPrice":100000,"surchargeAmount":0,"discountAmount":100000,"totalAmount":0,"slots":[]}
+  ],
+  "subtotalAmount":650000,
+  "discountAmount":100000,
+  "totalAmount":550000,
+  "currency":"INR"
+}
+```
+
+The shared quotation engine reads current database prices and offers on every request. Estimates assume no existing membership and exclude all once-per-business discounts. Repeatable discounts preserve ANY qualifying-product semantics, expiration and active checks, per-rule quantity limits, and best-rule selection. Fifth-reel surcharges use the existing checkout configuration and require a fifth occurrence of the selected weekday. Weekly and full-month slot validation, overlap detection and availability checks are unchanged. Disabled products are rejected. A selected promotion/membership bundle requires an eligible free-membership offer, otherwise it returns `BUNDLE_UNAVAILABLE`.
+
+The endpoint only reads data. It creates no businesses, orders, reservations or payments and does not run expiration writes. Availability can change after the response. Call `/api/checkout/quote` with a validated GSTIN for the authoritative quotation before order creation. Quote and order still require GSTIN.
+
+Errors use `{ "code": "...", "message": "..." }`. Invalid request schemas return 422. Selection errors return 400 with `EMPTY_CART`, `INVALID_MONTH`, `INVALID_SURCHARGE` or `DUPLICATE_SLOT`. Availability and configuration conflicts return 409 with `SLOT_UNAVAILABLE`, `PRODUCT_DISABLED` or `BUNDLE_UNAVAILABLE`. Unexpected service failures return 500 without internal details.

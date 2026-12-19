@@ -1,0 +1,129 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ff5bd21e-3a28-4d52-a898-d52cb7466adc",
+  "prevIds": [
+    "e349fa1b-bf00-4f9b-93f5-40e46c9f27cd"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_cancellation_capability"
+      ],
+      "writes": [
+        "s|tbl|public.order_cancellation_capability",
+        "n|tbl|public.order_cancellation_capability",
+        "e|tbl|public.order_cancellation_capability",
+        "n|rel|public.order_cancellation_capability",
+        "n|type|public.order_cancellation_capability",
+        "n|rel|public.order_cancellation_capability_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_cancellation_capability"
+      ],
+      "writes": [
+        "s|fk|public.order_cancellation_capability.order_cancellation_capability_order_id_order_id_fkey",
+        "n|fk|public.order_cancellation_capability.order_cancellation_capability_order_id_order_id_fkey",
+        "e|fk|public.order_cancellation_capability.order_cancellation_capability_order_id_order_id_fkey",
+        "n|con|public.order_cancellation_capability.order_cancellation_capability_order_id_order_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.order_cancellation_capability",
+        "n|sch|public",
+        "n|tbl|public.order",
+        "n|sch|public",
+        "n|col|public.order_cancellation_capability.order_id",
+        "n|col|public.order.id",
+        "e|uniqueness|public.order.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "order_cancellation_capability",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_cancellation_capability",
+        "name": "order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_cancellation_capability",
+        "name": "token_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_cancellation_capability",
+        "name": "order_cancellation_capability_order_id_order_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "order",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_cancellation_capability",
+        "name": "order_cancellation_capability_pkey",
+        "columns": [
+          "order_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

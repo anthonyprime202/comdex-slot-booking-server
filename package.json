@@ -1,0 +1,25 @@
+{
+  "name": "comdex",
+  "version": "1.0.50",
+  "scripts": {
+    "test": "bun test tests",
+    "typecheck": "tsc --noEmit",
+    "admin:password": "bun run scripts/admin-password.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "dev": "bun run --watch src/index.ts"
+  },
+  "dependencies": {
+    "@elysia/cors": "^1.4.3",
+    "@sinclair/typebox": "^0.34",
+    "drizzle-orm": "^1.0.0-rc.6",
+    "elysia": "latest"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "bun-types": "latest",
+    "drizzle-kit": "^1.0.0-rc.6",
+    "typescript": "5.9.3"
+  },
+  "module": "src/index.js"
+}
