@@ -48,6 +48,7 @@ export type QuoteItem = {
   productId: string;
   productCode: string;
   discountId: string | null;
+  discount: { code: string; type: DiscountType; value: number } | null;
   unitPrice: number;
   surchargeAmount: number;
   discountAmount: number;

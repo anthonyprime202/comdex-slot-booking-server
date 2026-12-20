@@ -61,10 +61,16 @@ export const CancelOrderBody = t.Object({
   cancellationToken: CancellationToken,
 });
 
+export const OptionalBusinessFields = {
+  contactPerson: t.Optional(t.String({ maxLength: 120, pattern: "\\S" })),
+  productsDealtIn: t.Optional(t.String({ maxLength: 500, pattern: "\\S" })),
+};
+
 export const CreateOrderBody = t.Object({
   cancellationToken: t.Optional(CancellationToken),
   ...QuoteProperties,
 
+  ...OptionalBusinessFields,
   checkoutId: UUID,
 
   expectedTotalAmount: t.Integer({

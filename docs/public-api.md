@@ -62,7 +62,7 @@ Apply the generated `20261219080849_customer_cancellation` migration before enab
 
 `POST /api/checkout/estimate` is public and independent of admin configuration. Send JSON using `Content-Type: application/json`. No GSTIN or session is required.
 
-The promotion selection schema is shared by `POST /api/checkout/estimate`, `POST /api/checkout/quote` and `POST /api/checkout/order`. Quotes and orders also require GSTIN. Order creation takes the quoted total in `expectedTotalAmount`, a `checkoutId`, and the business contact fields `firmName`, `whatsapp` and `email`.
+The promotion selection schema is shared by `POST /api/checkout/estimate`, `POST /api/checkout/quote` and `POST /api/checkout/order`. Quotes and orders also require GSTIN. Order creation takes the quoted total in `expectedTotalAmount`, a `checkoutId`, and the business contact fields `firmName`, `whatsapp` and `email`. Optional fields are `contactPerson` and `productsDealtIn`.
 
 ```ts
 type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' |
@@ -89,6 +89,7 @@ interface EstimateResponse {
     productId: string;
     productCode: string;
     discountId: string | null;
+    discount: { code: string; type: 'percentage' | 'fixed'; value: number } | null;
     unitPrice: number;
     surchargeAmount: number;
     discountAmount: number;
@@ -113,24 +114,100 @@ Example request (choose a month currently within the booking window)
 {"promotions":[{"productCode":"weekly_promo","month":"2027-01-01","day":"friday","time":"morning","includeFifthReel":true}],"includeGroupMembership":true}
 ```
 
-Illustrative response using example database prices and a repeatable free-membership offer
+Example after commercial approval and activation
 
 ```json
 {
-  "isEstimate":true,
-  "items":[
-    {"productId":"00000000-0000-4000-8000-000000000001","productCode":"weekly_promo","discountId":null,"unitPrice":500000,"surchargeAmount":50000,"discountAmount":0,"totalAmount":550000,"includeFifthReel":true,"slots":[{"month":"2027-01-01","day":"friday","time":"morning"}]},
-    {"productId":"00000000-0000-4000-8000-000000000002","productCode":"group_membership","discountId":"00000000-0000-4000-8000-000000000003","unitPrice":100000,"surchargeAmount":0,"discountAmount":100000,"totalAmount":0,"slots":[]}
+  "isEstimate": true,
+  "items": [
+    {
+      "productId": "00000000-0000-4000-8000-000000000001",
+      "productCode": "weekly_promo",
+      "discountId": "00000000-0000-4000-8000-000000000003",
+      "unitPrice": 500000,
+      "surchargeAmount": 50000,
+      "discountAmount": 50000,
+      "totalAmount": 500000,
+      "includeFifthReel": true,
+      "slots": [
+        {
+          "month": "2027-01-01",
+          "day": "friday",
+          "time": "morning"
+        }
+      ],
+      "discount": {
+        "code": "purchase_savings",
+        "type": "percentage",
+        "value": 10
+      }
+    },
+    {
+      "productId": "00000000-0000-4000-8000-000000000002",
+      "productCode": "group_membership",
+      "discountId": "00000000-0000-4000-8000-000000000003",
+      "unitPrice": 49900,
+      "surchargeAmount": 0,
+      "discountAmount": 49900,
+      "totalAmount": 0,
+      "slots": [],
+      "discount": {
+        "code": "purchase_savings",
+        "type": "percentage",
+        "value": 100
+      }
+    }
   ],
-  "subtotalAmount":650000,
-  "discountAmount":100000,
-  "totalAmount":550000,
-  "currency":"INR"
+  "subtotalAmount": 599900,
+  "discountAmount": 99900,
+  "totalAmount": 500000,
+  "currency": "INR"
 }
 ```
 
-The shared quotation engine reads current database prices and offers on every request. Estimates assume no existing membership and exclude all once-per-business discounts. Repeatable discounts preserve ANY qualifying-product semantics, expiration and active checks, per-rule quantity limits, and best-rule selection. The optional fifth-reel surcharge applies only to weekly promotions and requires a fifth occurrence of the selected weekday. Disabled products are rejected. A selected promotion/membership bundle requires an eligible free-membership offer, otherwise it returns `BUNDLE_UNAVAILABLE`.
+The shared quotation engine reads current database prices and offers on every request. Estimates assume no existing membership and exclude all once-per-business discounts. Repeatable discounts preserve ANY qualifying-product semantics, expiration and active checks, per-rule quantity limits, and best-rule selection. The optional fifth-reel surcharge applies only to weekly promotions and requires a fifth occurrence of the selected weekday. Disabled products are rejected. Membership is optional and can be paid, discounted or free with a promotion. For membership alone send an empty promotions array and set `includeGroupMembership` to true. The quote omits an already owned membership from a bundle and returns 409 `MEMBERSHIP_ALREADY_OWNED` for a duplicate standalone purchase.
 
 The endpoint only reads data. It creates no businesses, orders, reservations or payments and does not run expiration writes. Availability can change after the response. Call `/api/checkout/quote` with a validated GSTIN for the authoritative quotation before order creation. Quote and order still require GSTIN.
 
-Errors use `{ "code": "...", "message": "..." }`. Invalid request schemas return 422. Selection errors return 400 with `EMPTY_CART`, `INVALID_MONTH`, `INVALID_SURCHARGE` or `DUPLICATE_SLOT`. Availability and configuration conflicts return 409 with `SLOT_UNAVAILABLE`, `PRODUCT_DISABLED` or `BUNDLE_UNAVAILABLE`. Unexpected service failures return 500 without internal details.
+Errors use `{ "code": "...", "message": "..." }`. Invalid request schemas return 422. Selection errors return 400 with `EMPTY_CART`, `INVALID_MONTH`, `INVALID_SURCHARGE` or `DUPLICATE_SLOT`. Availability and configuration conflicts return 409 with `SLOT_UNAVAILABLE` or `PRODUCT_DISABLED`. Unexpected service failures return 500 without internal details.
+
+## Offer display and checkout handoff
+
+`GET /api/checkout/offers` takes no parameters. It returns possible active repeatable rules for enabled products, including conditional offers. An empty array means there are no such rules. No business history is returned.
+
+```ts
+type OffersResponse = {
+  productCode: string;
+  code: string;
+  type: 'percentage' | 'fixed';
+  value: number;
+  maxQuantity: number | null;
+}[];
+
+type QuoteRequest = EstimateRequest & { gstin: string };
+type QuoteResponse = Omit<EstimateResponse, 'isEstimate'>;
+type OrderRequest = QuoteRequest & {
+  checkoutId: string; // UUID
+  expectedTotalAmount: number; // positive quote total in paise
+  cancellationToken?: string; // 64 lowercase hex digits
+  firmName: string;
+  email: string;
+  whatsapp: string;
+  contactPerson?: string;
+  productsDealtIn?: string;
+};
+type OrderResponse = {
+  orderId: string;
+  razorpayOrderId: string;
+  amount: number;
+  currency: 'INR';
+  keyId: string;
+  expiresAt: string;
+};
+```
+
+Use the offers list for possible savings only. Fixed values are paise and percentages are whole percent points. Show expected savings from estimate, then use the GSTIN quote's `discountAmount` for actual savings and each item's `discount` for its label. A null discount means no rule applied. Checkout steps confer no eligibility. Order creation rechecks pricing and can return 409 `PRICE_CHANGED`. Retry an existing checkout with its original ID, amount and token.
+
+A weekly (500000) or daily (1800000) promotion qualifies for 10% off each promotion and 100% off one optional WhatsApp membership. Standalone membership costs 49900 paise. The membership rule in the offers list is conditional on a promotion. Round savings per unit to the nearest paise, with halves rounded up. Fifth-reel charges remain outside the discount pending policy confirmation. Read current prices from `GET /api/products`.
+
+The new fields accept nonblank strings up to 120 and 500 characters respectively. Values are trimmed on creation. Existing clients may omit both. A repeat checkout preserves the existing business profile. `GET /api/business/lookup?gstin=...` returns only `{firmName: string | null}`. Local matching and GSTIN format or checksum checks do not establish official verification.

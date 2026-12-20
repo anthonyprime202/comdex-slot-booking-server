@@ -54,6 +54,8 @@ export const businessTable = pgTable("business", {
   id: uuid("id").primaryKey().defaultRandom(),
   gstin: text("gstin").notNull().unique(),
   firmName: text("firm_name").notNull(),
+  contactPerson: text("contact_person"),
+  productsDealtIn: text("products_dealt_in"),
   whatsapp: text("whatsapp").notNull(),
   email: text("email").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })

@@ -1,6 +1,7 @@
 import { Elysia } from "elysia";
 import { cancelCustomerOrder } from "../orders/cancellation";
 import {
+  checkoutOffers,
   checkoutAvailability,
   checkoutQuote,
   checkoutEstimate,
@@ -19,6 +20,7 @@ import {
 } from "./schemas";
 
 export const checkoutRoutes = new Elysia({ prefix: "/checkout" })
+  .get("/offers", checkoutOffers)
   .get("/availability", checkoutAvailability)
   .post("/estimate", ({ body }) => checkoutEstimate(body), {
     body: EstimateBody,

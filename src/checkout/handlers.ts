@@ -26,6 +26,18 @@ import { productTable, slotBookingTable } from "../db/schema";
 import { ApiError } from "../shared/api-error";
 import { expirePendingOrders } from "../orders/reservations";
 
+export async function checkoutOffers() {
+  const products = await db.select().from(productTable);
+  const active = products.filter(product => product.isActive);
+  const rules = await getDiscountRules(active.map(product => product.id));
+  return rules.flatMap(({ productId, once, code, type, value, maxQuantity }) => {
+    const product = active.find(product => product.id === productId);
+    return once || !product ? [] : [
+      { productCode: product.code, code, type, value, maxQuantity },
+    ];
+  });
+}
+
 export async function checkoutAvailability() {
   await expirePendingOrders();
   const monthlyMonths = getMonths(2, 6);
@@ -131,6 +143,7 @@ async function calculateQuote(
       productId: product.id,
       productCode: promotion.productCode,
       discountId: null,
+      discount: null,
       unitPrice: product.price,
       surchargeAmount,
       discountAmount: 0,
@@ -150,6 +163,7 @@ async function calculateQuote(
       productId: groupProduct.id,
       productCode: PRODUCT_CODES.GROUP,
       discountId: null,
+      discount: null,
       unitPrice: groupProduct.price,
       surchargeAmount: 0,
       discountAmount: 0,
@@ -166,12 +180,7 @@ async function calculateQuote(
     );
   }
 
-  const requiredProductIds = [
-    ...new Set(
-      input.promotions.map((promotion) => getProduct(promotion.productCode).id),
-    ),
-  ];
-
+  const requiredProductIds = [...new Set(items.map(item => item.productId))];
   const rules = await getDiscountRules(requiredProductIds, database);
 
   const ruleUsage = new Map<number, number>();
@@ -202,6 +211,7 @@ async function calculateQuote(
 
     if (best && best.amount > 0) {
       item.discountId = best.discountId;
+      item.discount = { code: best.code, type: best.type, value: best.value };
       item.discountAmount = best.amount;
 
       ruleUsage.set(best.ruleId, (ruleUsage.get(best.ruleId) ?? 0) + 1);
@@ -209,19 +219,6 @@ async function calculateQuote(
 
     item.totalAmount =
       item.unitPrice + item.surchargeAmount - item.discountAmount;
-  }
-
-  // Membership must be free when bundled with a promotion.
-  const groupItem = items.find(
-    (item) => item.productCode === PRODUCT_CODES.GROUP,
-  );
-
-  if (input.promotions.length && groupItem && groupItem.totalAmount !== 0) {
-    throw new ApiError(
-      409,
-      "BUNDLE_UNAVAILABLE",
-      "The free membership offer is unavailable. Remove membership from the selection or contact the business.",
-    );
   }
 
   const subtotalAmount = items.reduce(

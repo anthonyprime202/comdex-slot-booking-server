@@ -174,7 +174,8 @@ suite("admin PostgreSQL integration (dedicated empty database only)", () => {
         await send("estimate", { ...selection, includeGroupMembership: false })
       ).json();
       expect(noOffer.discountAmount).toBe(0);
-      expect((await send("estimate", selection)).status).toBe(409);
+      const paidBundle = await (await send("estimate", selection)).json();
+      expect(paidBundle.items[2]).toMatchObject({ discount: null, totalAmount: 100000 });
       const blocked = {
         promotions: [
           {
@@ -833,6 +834,86 @@ suite("admin PostgreSQL integration (dedicated empty database only)", () => {
     expect(legacy.warnings).toContain("HISTORICAL_DAILY_TIME_UNKNOWN");
     expect(legacy.order).toMatchObject({ status: "paid", total_amount: 1999900 });
     expect(legacy.items[0].booking_snapshot).toEqual(legacySlots);
+  });
+  test("commercial rollout preserves snapshots and supports paid membership", async () => {
+    const { applyCommercialSettings } = await import("../seed");
+    const { checkoutEstimate, checkoutQuote, checkoutAvailability } = await import("../src/checkout/handlers");
+    const { app: api } = await import("../src/app");
+    const gstin = "29ABCDE1234F1ZW";
+    const membership = { promotions: [], includeGroupMembership: true };
+    const order = {
+      ...membership, gstin, checkoutId: id(), expectedTotalAmount: 100000,
+      firmName: "Shop", contactPerson: " Priya ", productsDealtIn: "Tea",
+      email: "shop@example.com", whatsapp: "9999999999",
+    };
+    const submit = (body: unknown) => api.handle(new Request("http://localhost/api/checkout/order", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    }));
+    const original = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = (async (_url: unknown) => {
+      calls++;
+      return Response.json({ id: "order_rollout", amount: 100000, currency: "INR", status: "created" });
+    }) as typeof fetch;
+    try {
+      expect((await submit({ ...order, contactPerson: "  " })).status).toBe(422);
+      expect((await submit(order)).status).toBe(200);
+      await client`UPDATE discount SET is_active=false`;
+      await client`INSERT INTO discount(code,is_active) VALUES ('introductory',true),('free_membership',true)`;
+      const snapshots = () => client`SELECT o.id,o.total_amount,o.status,i.unit_price,i.discount_amount,i.discount_id,p.amount
+        FROM "order" o JOIN order_item i ON o.id=i.order_id LEFT JOIN payment p ON p.order_id=o.id ORDER BY i.id,p.id`;
+      const before = await snapshots();
+      await applyCommercialSettings();
+      await applyCommercialSettings();
+      expect(await snapshots()).toEqual(before);
+      expect(await client`SELECT is_active FROM discount WHERE code IN ('introductory','free_membership')`)
+        .toEqual([{ is_active: false }, { is_active: false }]);
+      expect((await (await submit(order)).json()).amount).toBe(100000);
+      expect(calls).toBe(1);
+    } finally {
+      globalThis.fetch = original;
+    }
+    const details = await (await request("/orders/" + order.checkoutId)).json();
+    expect(details.business).toMatchObject({ contact_person: "Priya", products_dealt_in: "Tea" });
+    const path = "/businesses/" + details.business.id;
+    expect((await request(path, "PATCH", { productsDealtIn: " " })).status).toBe(422);
+    expect((await request(path, "PATCH", { contactPerson: "Ravi", productsDealtIn: "Coffee" })).status).toBe(200);
+    expect(await (await request(path)).json()).toMatchObject({ contact_person: "Ravi", products_dealt_in: "Coffee" });
+    expect(await (await request("/reports/businesses.csv")).text()).toContain('"Ravi","Coffee"');
+    const get = async (suffix: string) => (await api.handle(new Request("http://localhost/api/" + suffix))).json();
+    expect(await get("business/lookup?gstin=" + gstin)).toEqual({ firmName: "Shop" });
+    expect(await get("checkout/offers")).toHaveLength(3);
+    const standalone = await checkoutQuote({ ...membership, gstin });
+    expect(standalone.totalAmount).toBe(49900);
+    expect(standalone.items[0].discount).toBeNull();
+    expect(await checkoutEstimate(membership)).toEqual({ ...standalone, isEstimate: true });
+    const availability = await checkoutAvailability();
+    const daily = availability.monthly.find(m => m.availableTimes.length)!;
+    const weekly = availability.weekly.find(m => m.month !== daily.month && !m.bookedSlots.length)!;
+    const selection = { includeGroupMembership: true, promotions: [
+      { productCode: "weekly_promo" as const, month: weekly.month, day: "monday" as const, time: "morning" as const, includeFifthReel: false },
+      { productCode: "daily_promo" as const, month: daily.month, time: daily.availableTimes[0]! },
+    ] };
+    const quote = await checkoutQuote({ ...selection, gstin });
+    expect(await checkoutEstimate(selection)).toEqual({ ...quote, isEstimate: true });
+    expect(quote.items.map(i => i.discountAmount)).toEqual([50000, 180000, 49900]);
+    expect(quote.totalAmount).toBe(2070000);
+    expect(quote.items[2].totalAmount).toBe(0);
+    for (const promotion of selection.promotions) {
+      const bundle = await checkoutQuote({ ...selection, gstin, promotions: [promotion] });
+      expect(bundle.items[1]).toMatchObject({
+        totalAmount: 0,
+        discount: { code: "purchase_savings", type: "percentage", value: 100 },
+      });
+      expect(bundle.totalAmount).toBe(bundle.items[0].unitPrice * 0.9);
+    }
+    for (const item of quote.items.slice(0, 2))
+      expect(item.discount).toEqual({ code: "purchase_savings", type: "percentage", value: 10 });
+    const { reconcilePayment } = await import("../src/payments/service");
+    await reconcilePayment({ id: "pay_rollout", order_id: "order_rollout", status: "captured",
+      amount: 100000, amount_refunded: 0, currency: "INR" });
+    await expect(checkoutQuote({ ...membership, gstin })).rejects.toMatchObject({ code: "MEMBERSHIP_ALREADY_OWNED" });
+    expect((await checkoutQuote({ ...selection, gstin })).totalAmount).toBe(2070000);
   });
   test("revoke-all invalidates every session", async () => {
     expect((await request("/sessions/revoke-all", "POST", {})).status).toBe(

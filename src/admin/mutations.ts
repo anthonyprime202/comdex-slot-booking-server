@@ -41,7 +41,9 @@ export async function updateProduct(
 }
 export async function updateBusiness(
   id: string,
-  input: { firmName?: string; email?: string; whatsapp?: string },
+  input: Partial<Pick<typeof businessTable.$inferInsert,
+    "firmName" | "email" | "whatsapp" | "contactPerson" | "productsDealtIn"
+  >>,
 ) {
   return db.transaction(async (tx) => {
     required(
@@ -55,7 +57,11 @@ export async function updateBusiness(
     );
     const [updated] = await tx
       .update(businessTable)
-      .set(input)
+      .set({
+        ...input,
+        contactPerson: input.contactPerson?.trim(),
+        productsDealtIn: input.productsDealtIn?.trim(),
+      })
       .where(eq(businessTable.id, id))
       .returning();
     await audit(tx, "business.update", "business", id, {

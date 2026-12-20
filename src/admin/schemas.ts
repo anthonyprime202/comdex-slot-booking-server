@@ -1,3 +1,4 @@
+import { OptionalBusinessFields } from "../http/schemas";
 import { t } from "elysia";
 import {
   weekdayEnum,
@@ -83,6 +84,7 @@ export const ProductPatch = t.Object(
 );
 export const BusinessPatch = t.Object(
   {
+    ...OptionalBusinessFields,
     firmName: t.Optional(
       t.String({ minLength: 1, maxLength: 200, pattern: "\\S" }),
     ),

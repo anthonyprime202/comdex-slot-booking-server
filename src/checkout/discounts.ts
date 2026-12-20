@@ -38,6 +38,7 @@ export async function getDiscountRules(
 
   const rules = await database
     .select({
+      code: discountTable.code,
       ruleId: discountRuleTable.id,
       discountId: discountTable.id,
       productId: discountRuleTable.productId,

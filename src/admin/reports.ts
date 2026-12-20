@@ -25,7 +25,7 @@ const columns = {
     "captured_paise",
     "refunded_paise",
   ],
-  businesses: ["id", "created_at", "firm_name", "gstin", "email", "whatsapp"],
+  businesses: ["id", "created_at", "firm_name", "gstin", "email", "whatsapp", "contact_person", "products_dealt_in"],
   bookings: [
     "id",
     "month",

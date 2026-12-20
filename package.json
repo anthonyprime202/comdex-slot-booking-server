@@ -5,6 +5,8 @@
     "test": "bun test tests",
     "typecheck": "tsc --noEmit",
     "admin:password": "bun run scripts/admin-password.ts",
+    "db:reset": "bun run scripts/reset-database.ts",
+    "db:commercial": "bun run seed.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "dev": "bun run --watch src/index.ts"

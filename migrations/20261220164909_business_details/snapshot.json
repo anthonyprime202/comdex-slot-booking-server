@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "53247e04-ddbc-4925-9f40-3ba6a2c1028f",
+  "prevIds": [
+    "ff5bd21e-3a28-4d52-a898-d52cb7466adc"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "business",
+        "contact_person"
+      ],
+      "writes": [
+        "s|col|public.business.contact_person",
+        "n|col|public.business.contact_person",
+        "e|col|public.business.contact_person"
+      ],
+      "reads": [
+        "n|tbl|public.business",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "business",
+        "products_dealt_in"
+      ],
+      "writes": [
+        "s|col|public.business.products_dealt_in",
+        "n|col|public.business.products_dealt_in",
+        "e|col|public.business.products_dealt_in"
+      ],
+      "reads": [
+        "n|tbl|public.business",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business",
+        "name": "contact_person",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "business",
+        "name": "products_dealt_in",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

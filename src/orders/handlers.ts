@@ -35,6 +35,8 @@ export async function createOrder(input: CreateOrderInput) {
         id: crypto.randomUUID(),
         gstin,
         firmName: input.firmName,
+        contactPerson: input.contactPerson?.trim(),
+        productsDealtIn: input.productsDealtIn?.trim(),
         whatsapp: input.whatsapp,
         email: input.email,
       })
