@@ -17,6 +17,10 @@ export const BusinessLookupQuery = t.Object({
   gstin: GSTIN,
 });
 
+export const BusinessVerificationBody = t.Object({
+  gstin: t.String({ maxLength: 64 }),
+});
+
 const Weekday = t.UnionEnum(weekdayEnum.enumValues);
 const SlotTime = t.UnionEnum(slotTimeEnum.enumValues);
 const DailySlotTime = t.UnionEnum(slotTimeEnum.enumValues);

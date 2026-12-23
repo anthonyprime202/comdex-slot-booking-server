@@ -12,6 +12,8 @@ Both origin lists accept comma-separated exact origins. They are independent. Pu
 
 Also configure DATABASE_URI, ADMIN_PASSWORD_HASH and the Razorpay credentials described in admin-api.md. Use the generated base64url password hash directly. Run the reviewed database migrations before enabling new API features. Start the service with `bun src/index.ts` with Bun installed. The server listens on 0.0.0.0 and Render's PORT, defaulting to 3000 locally.
 
+Set `GSTIN_API_KEY` on the backend for `POST /api/business/verify`. Use the sandbox key in development or staging and a live key for real GST records. Keep the key out of frontend environment variables. A complete live lookup can cost 31 credits. The app limits new lookups per server process, and the provider limits requests across the account. Set a shared ingress limit for this public route if deploying multiple instances or running other clients on the same provider account. See [GSTIN verification](public-api.md#gstin-verification).
+
 ## Browser cookies
 
 Public browser API calls can now go directly to Render when their origin is in PUBLIC_ALLOWED_ORIGINS. Admin sessions use HttpOnly, Secure production cookies with SameSite=Strict. CORS permission alone does not allow these cookies between unrelated vercel.app and onrender.com sites.

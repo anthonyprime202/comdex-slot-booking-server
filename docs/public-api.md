@@ -211,3 +211,87 @@ Use the offers list for possible savings only. Fixed values are paise and percen
 A weekly (500000) or daily (1800000) promotion qualifies for 10% off each promotion and 100% off one optional WhatsApp membership. Standalone membership costs 49900 paise. The membership rule in the offers list is conditional on a promotion. Round savings per unit to the nearest paise, with halves rounded up. Fifth-reel charges remain outside the discount pending policy confirmation. Read current prices from `GET /api/products`.
 
 The new fields accept nonblank strings up to 120 and 500 characters respectively. Values are trimmed on creation. Existing clients may omit both. A repeat checkout preserves the existing business profile. `GET /api/business/lookup?gstin=...` returns only `{firmName: string | null}`. Local matching and GSTIN format or checksum checks do not establish official verification.
+
+## GSTIN verification
+
+Call `POST /api/business/verify` on the checkout Verify action. Send `Content-Type: application/json` and `{"gstin":"27AAAAA0000A1Z2"}`. This public endpoint trims and uppercases the input, validates its checksum, and requests registration details before fetching health, risk and current-financial-year filing data in parallel. A successful request returns HTTP 200 and `Cache-Control: no-store`. The all-in live lookup uses up to 31 provider credits. Reuse the result while the GSTIN stays the same. Clear the displayed result when it changes and ignore responses for earlier values.
+
+```ts
+type GstVerification = {
+  gstin: string;
+  checkedAt: string; // ISO timestamp of this checkout lookup
+  registrationCached: boolean; // registration was served from the provider's cache
+  registration: {
+    legalName: string;
+    tradeName: string | null;
+    firmName: string; // trade name, falling back to the legal name
+    status: string;
+    active: boolean;
+    registeredOn: string | null; // YYYY-MM-DD
+    taxpayerType: string | null;
+    constitution: string | null;
+    pan: string | null;
+  };
+  address: {
+    principalAddress: string | null;
+    district: string | null;
+    state: string | null;
+    stateCode: string | null;
+    pincode: string | null;
+    stateJurisdiction: null;
+    centreJurisdiction: null;
+  };
+  natureOfBusiness: string[] | null;
+  hsnSac: null;
+  healthScore: { score: number; rating: string | null } | null;
+  vendorRisk: {
+    score: number;
+    level: string | null;
+    recommendation: string | null;
+  } | null;
+  filingHistory: {
+    financialYear: string; // e.g. "2026-27"
+    expectedReturnTypes: string[] | null;
+    totalExpected: number | null;
+    totalFiled: number | null;
+    compliancePercent: number | null;
+    onTimePercent: null;
+    periods: Array<{
+      returnPeriod: string; // MMYYYY
+      returns: Array<{ returnType: string; filedOn: string | null; status: string | null }>;
+    }>;
+  } | null;
+  eligibility: {
+    status: "ineligible" | "undetermined";
+    criteria: {
+      active: boolean;
+      registeredAtLeastTwoYears: boolean | null;
+      filingOnTimeAtLeast75Percent: null;
+      lowVendorRisk: boolean | null;
+    };
+  };
+};
+```
+
+| Checkout section | Rendering contract |
+| --- | --- |
+| Verification banner and registration | Show the returned status and taxpayer type. Use `registration.active` for an active-registration badge. An inactive registration can return HTTP 200. `checkedAt` is the request time and the provider may serve cached GST records. |
+| Address and nature of business | Use the principal address, state, district, pincode and activity list. State and centre jurisdictions are unavailable. A district is a separate field. |
+| Firm name and HSN/SAC | Use `registration.firmName` for a new profile. The separate local lookup can supply the saved name for a returning business. GSTIN.cloud's Developer API doesn't expose verified business-specific HSN/SAC codes here. Show that tab as unavailable and keep the products field editable without auto-suggestions. |
+| Score cards | Show the returned health rating and vendor risk level. Both scores are out of 100. Higher vendor risk scores indicate **lower** risk. A null section means unavailable and can occur independently of registration. |
+| Filing card and table | Label `compliancePercent` as the percentage filed. Use the provider's fiscal year and expected return types. Row entries supply filing dates in `YYYY-MM-DD` and provider statuses. A missing month or return means no record was returned. Due dates, filing timeliness and whether missing returns are due are unavailable. |
+| Verified Group criteria | The checklist evaluates active status, the second registration anniversary in India, and the provider's Low Risk label. A false criterion yields `ineligible`. Unknown criteria are null, so a result with no known failures is `undetermined` until the on-time check can be evaluated. Treat this checklist as informational. It does not enforce checkout or membership rules. |
+
+The verification call creates no business, order or payment. Quote and order requests continue to use their existing payloads.
+
+| HTTP status | Error code | Meaning |
+| --- | --- | --- |
+| 400 | `INVALID_GSTIN` | Invalid GSTIN format or checksum. |
+| 400 | `INVALID_BODY` | Malformed JSON. |
+| 404 | `GSTIN_NOT_FOUND` | Registration was not found by the provider. |
+| 422 | `VALIDATION_ERROR` | Request body failed schema validation. |
+| 429 | `GST_VERIFICATION_RATE_LIMITED` | More than 15 new lookups were started in a rolling minute on this server process. Concurrent requests for the same GSTIN share one lookup. |
+| 502 or 503 | `GST_PROVIDER_UNAVAILABLE` | Registration lookup failed, timed out, or the provider is unavailable. An issue limited to an optional lookup instead returns HTTP 200 with that section set to null. |
+| 503 | `GST_VERIFICATION_NOT_CONFIGURED` | The server has no GSTIN.cloud API key. |
+
+See the [GSTIN.cloud Developer API reference](https://gstin.cloud/gst-verification-api/#reference) for upstream field definitions and the credit schedule.

@@ -7,10 +7,12 @@ import {
   checkoutEstimate,
 } from "../checkout/handlers";
 import { firmNameLookup } from "../business/handlers";
+import { verifyBusiness } from "../business/gst-verification";
 import { createOrder, getOrderStatus } from "../orders/handlers";
 import { verifyPayment, handleRazorpayWebhook } from "../payments/handlers";
 import {
   BusinessLookupQuery,
+  BusinessVerificationBody,
   QuoteBody,
   EstimateBody,
   CreateOrderBody,
@@ -28,11 +30,14 @@ export const checkoutRoutes = new Elysia({ prefix: "/checkout" })
   .post("/quote", ({ body }) => checkoutQuote(body), { body: QuoteBody })
   .post("/order", ({ body }) => createOrder(body), { body: CreateOrderBody });
 
-export const businessRoutes = new Elysia({ prefix: "/business" }).get(
-  "/lookup",
-  ({ query }) => firmNameLookup(query.gstin),
-  { query: BusinessLookupQuery },
-);
+export const businessRoutes = new Elysia({ prefix: "/business" })
+  .get("/lookup", ({ query }) => firmNameLookup(query.gstin), {
+    query: BusinessLookupQuery,
+  })
+  .post("/verify", ({ body, set }) => {
+    set.headers["Cache-Control"] = "no-store";
+    return verifyBusiness(body.gstin);
+  }, { body: BusinessVerificationBody });
 
 export const paymentRoutes = new Elysia({
   prefix: "/payment",
